@@ -1,14 +1,21 @@
 package adops.adops_hub.service.impl;
 
+import adops.adops_hub.dto.AdminRequest;
+import adops.adops_hub.dto.AgencyRegistrationRequest;
+import adops.adops_hub.dto.AgencyRegistrationResponse;
 import adops.adops_hub.dto.AgencyRequest;
 import adops.adops_hub.dto.AgencyResponse;
 import adops.adops_hub.dto.PageResponse;
+import adops.adops_hub.dto.UserCreateRequest;
+import adops.adops_hub.dto.UserResponse;
+import adops.adops_hub.enums.Role;
 import adops.adops_hub.exception.ConflictException;
 import adops.adops_hub.exception.ResourceNotFoundException;
 import adops.adops_hub.mapper.AgencyMapper;
 import adops.adops_hub.model.Agency;
 import adops.adops_hub.repository.AgencyRepository;
 import adops.adops_hub.service.AgencyService;
+import adops.adops_hub.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -25,18 +32,25 @@ public class AgencyServiceImpl implements AgencyService {
 
     private final AgencyRepository agencyRepository;
     private final AgencyMapper agencyMapper;
+    private final UserService userService;
 
     @Override
     @Transactional
-    public AgencyResponse create(AgencyRequest request) {
-        if (agencyRepository.existsByNameIgnoreCase(request.name())) {
-            throw new ConflictException("An agency named '%s' already exists".formatted(request.name()));
+    public AgencyRegistrationResponse register(AgencyRegistrationRequest request) {
+        AgencyRequest agencyData = request.agency();
+        if (agencyRepository.existsByNameIgnoreCase(agencyData.name())) {
+            throw new ConflictException("An agency named '%s' already exists".formatted(agencyData.name()));
         }
-        Agency saved = agencyRepository.saveAndFlush(agencyMapper.toEntity(request));
-        log.info("Agency created: id={}", saved.getId());
-        return agencyMapper.toResponse(saved);
-    }
+        Agency saved = agencyRepository.saveAndFlush(agencyMapper.toEntity(agencyData));
 
+        AdminRequest admin = request.admin();
+        UserResponse adminResponse = userService.create(
+                saved.getId(),
+                new UserCreateRequest(admin.name(), admin.email(), admin.password(), Role.ADMIN));
+
+        log.info("Agency registered: id={}", saved.getId());
+        return new AgencyRegistrationResponse(agencyMapper.toResponse(saved), adminResponse);
+    }
 
     @Override
     @Transactional(readOnly = true)
@@ -65,6 +79,7 @@ public class AgencyServiceImpl implements AgencyService {
         log.info("Agency updated: id={}", saved.getId());
         return agencyMapper.toResponse(saved);
     }
+
     @Override
     @Transactional
     public void delete(UUID id) {

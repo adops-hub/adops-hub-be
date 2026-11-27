@@ -1,5 +1,7 @@
 package adops.adops_hub.service;
 
+import adops.adops_hub.dto.AgencyRegistrationRequest;
+import adops.adops_hub.dto.AgencyRegistrationResponse;
 import adops.adops_hub.dto.AgencyRequest;
 import adops.adops_hub.dto.AgencyResponse;
 import adops.adops_hub.dto.PageResponse;
@@ -9,7 +11,7 @@ import java.util.UUID;
 
 public interface AgencyService {
 
-    AgencyResponse create(AgencyRequest request);
+    AgencyRegistrationResponse register(AgencyRegistrationRequest request);
 
     AgencyResponse findById(UUID id);
 
