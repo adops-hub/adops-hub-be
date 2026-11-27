@@ -1,5 +1,6 @@
 package adops.adops_hub.repository;
 
+import adops.adops_hub.enums.Role;
 import adops.adops_hub.model.AppUser;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -14,9 +15,11 @@ public interface AppUserRepository extends JpaRepository<AppUser, UUID> {
 
     Page<AppUser> findAllByAgencyId(UUID agencyId, Pageable pageable);
 
+    Page<AppUser> findByAgencyIdAndNameContainingIgnoreCase(UUID agencyId, String name, Pageable pageable);
+
     Optional<AppUser> findByEmailIgnoreCase(String email);
 
     boolean existsByEmailIgnoreCase(String email);
 
-    boolean existsByEmailIgnoreCaseAndIdNot(String email, UUID id);
+    long countByAgencyIdAndRoleAndActiveTrue(UUID agencyId, Role role);
 }
