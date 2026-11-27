@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX uk_agency_name_lower ON agency (lower(name));

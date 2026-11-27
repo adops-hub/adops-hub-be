@@ -1,7 +1,9 @@
 package adops.adops_hub.controller;
 
+import adops.adops_hub.config.CommonErrorResponses;
 import adops.adops_hub.dto.AgencyRequest;
 import adops.adops_hub.dto.AgencyResponse;
+import adops.adops_hub.dto.PageResponse;
 import adops.adops_hub.service.AgencyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -12,17 +14,13 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.SortDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
 
@@ -30,6 +28,7 @@ import java.util.UUID;
 @RequestMapping("/api/v1/agencies")
 @RequiredArgsConstructor
 @Tag(name = "Agencies", description = "Register and manage the agencies (tenants) that use AdOps Hub")
+@CommonErrorResponses
 public class AgencyController {
 
     private final AgencyService agencyService;
@@ -38,14 +37,33 @@ public class AgencyController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(
             summary = "Create an agency",
-            description = "Creates an agency, the root tenant of the system. Leading and trailing spaces in the name are removed.")
+            description = "Creates an agency, the root tenant of the system. Leading and trailing spaces in the name are removed. "
+                    + "The name must be unique among agencies, ignoring case.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Agency created"),
-            @ApiResponse(responseCode = "400", description = "Invalid payload",
+            @ApiResponse(responseCode = "409", description = "An agency with this name already exists",
                     content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
     public AgencyResponse create(@Valid @RequestBody AgencyRequest request) {
         return agencyService.create(request);
+    }
+
+    @GetMapping
+    @ResponseStatus(HttpStatus.OK)
+    @Operation(
+            summary = "List agencies",
+            description = "Returns a page of agencies. Use page (zero-based), size (max 100) and sort "
+                    + "(name, createdAt or updatedAt, e.g. sort=name,asc). Without sort, agencies are ordered by name. "
+                    + "The optional name filter matches part of the name, ignoring case. "
+                    + "An empty result returns an empty data array.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Page of agencies")
+    })
+    public PageResponse<AgencyResponse> findAll(
+            @Parameter(description = "Part of the agency name to search for, ignoring case", example = "orbita")
+            @RequestParam(required = false) String name,
+            @ParameterObject @SortDefault(sort = "name", direction = Sort.Direction.ASC) Pageable pageable) {
+        return agencyService.findAll(name, pageable);
     }
 
     @GetMapping("/{agencyId}")
@@ -68,12 +86,13 @@ public class AgencyController {
     @ResponseStatus(HttpStatus.OK)
     @Operation(
             summary = "Update an agency",
-            description = "Replaces all the data of the agency. Optional fields that are omitted are cleared.")
+            description = "Replaces all the data of the agency. Optional fields that are omitted are cleared. "
+                    + "The name must be unique among agencies, ignoring case.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Agency updated"),
-            @ApiResponse(responseCode = "400", description = "Invalid payload",
-                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "404", description = "Agency not found",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "409", description = "Another agency already uses this name",
                     content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
     public AgencyResponse update(
