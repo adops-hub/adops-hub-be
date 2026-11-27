@@ -27,6 +27,13 @@ spring:
     virtual:
       enabled: true
 
+app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET}
+      issuer: adops-hub
+      access-token-ttl: 15m
+
 springdoc:
   swagger-ui:
     tags-sorter: alpha
