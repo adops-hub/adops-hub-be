@@ -2,7 +2,7 @@ package adops.adops_hub.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-@Schema(description = "Access token issued after a successful sign-in")
+@Schema(description = "Tokens issued after a successful sign-in or refresh")
 public record TokenResponse(
 
         @Schema(description = "Signed JWT. Send it in the Authorization header as: Bearer <token>",
@@ -13,6 +13,15 @@ public record TokenResponse(
         String tokenType,
 
         @Schema(description = "Seconds until the access token expires", example = "900")
-        long expiresIn
+        long expiresIn,
+
+        @Schema(description = "Single-use token to obtain a new pair. Keep it private; each use replaces it.",
+                example = "q8Zk3u0n5V2xYb7R1tLw9aCdEfGhIjKlMnOpQrStUvW")
+        String refreshToken
 ) {
+
+        @Override
+        public String toString() {
+                return "TokenResponse[tokenType=%s, expiresIn=%d]".formatted(tokenType, expiresIn);
+        }
 }

@@ -4,6 +4,7 @@ import adops.adops_hub.config.CommonErrorResponses;
 import adops.adops_hub.config.OpenApiConfig;
 import adops.adops_hub.dto.CurrentUserResponse;
 import adops.adops_hub.dto.LoginRequest;
+import adops.adops_hub.dto.RefreshTokenRequest;
 import adops.adops_hub.dto.TokenResponse;
 import adops.adops_hub.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -29,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/auth")
 @RequiredArgsConstructor
-@Tag(name = "Authentication", description = "Sign in and inspect the identity of the current session")
+@Tag(name = "Authentication", description = "Sign in, renew the session, sign out and inspect the current identity")
 @CommonErrorResponses
 public class AuthController {
 
@@ -39,7 +40,7 @@ public class AuthController {
     @ResponseStatus(HttpStatus.OK)
     @Operation(
             summary = "Sign in",
-            description = "Exchanges an e-mail and a password for a short-lived access token. "
+            description = "Exchanges an e-mail and a password for an access token (15 min) and a refresh token (7 days). "
                     + "Unknown e-mail, wrong password and inactive user all return the same 401, on purpose.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Signed in"),
@@ -48,6 +49,34 @@ public class AuthController {
     })
     public TokenResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
+    }
+
+    @PostMapping("/refresh")
+    @ResponseStatus(HttpStatus.OK)
+    @Operation(
+            summary = "Renew the session",
+            description = "Consumes a refresh token and returns a new access token and a NEW refresh token. "
+                    + "Each refresh token works once: presenting a used one revokes the whole session.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "New token pair"),
+            @ApiResponse(responseCode = "401", description = "Invalid, expired, revoked or already used refresh token",
+                    content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    public TokenResponse refresh(@Valid @RequestBody RefreshTokenRequest request) {
+        return authService.refresh(request);
+    }
+
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(
+            summary = "Sign out",
+            description = "Revokes the session the refresh token belongs to. Idempotent: unknown tokens also return 204. "
+                    + "Access tokens already issued stay valid until they expire (up to 15 minutes).")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Session ended")
+    })
+    public void logout(@Valid @RequestBody RefreshTokenRequest request) {
+        authService.logout(request);
     }
 
     @GetMapping("/me")

@@ -25,7 +25,7 @@ public class TokenServiceImpl implements TokenService {
     private final Clock clock;
 
     @Override
-    public TokenResponse issueAccessToken(AppUser user) {
+    public TokenResponse issueAccessToken(AppUser user, String refreshToken) {
         Instant now = Instant.now(clock);
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer(properties.issuer())
@@ -37,6 +37,6 @@ public class TokenServiceImpl implements TokenService {
                 .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).type("JWT").build();
         String token = jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
-        return new TokenResponse(token, "Bearer", properties.accessTokenTtl().toSeconds());
+        return new TokenResponse(token, "Bearer", properties.accessTokenTtl().toSeconds(), refreshToken);
     }
 }

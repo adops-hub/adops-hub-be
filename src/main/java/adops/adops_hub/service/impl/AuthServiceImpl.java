@@ -1,11 +1,13 @@
 package adops.adops_hub.service.impl;
 
 import adops.adops_hub.dto.LoginRequest;
+import adops.adops_hub.dto.RefreshTokenRequest;
 import adops.adops_hub.dto.TokenResponse;
 import adops.adops_hub.exception.InvalidCredentialsException;
 import adops.adops_hub.model.AppUser;
 import adops.adops_hub.repository.AppUserRepository;
 import adops.adops_hub.service.AuthService;
+import adops.adops_hub.service.RefreshTokenService;
 import adops.adops_hub.service.TokenService;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +26,7 @@ public class AuthServiceImpl implements AuthService {
     private final AppUserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
+    private final RefreshTokenService refreshTokenService;
 
     private String dummyHash;
 
@@ -32,8 +35,9 @@ public class AuthServiceImpl implements AuthService {
         dummyHash = passwordEncoder.encode("not-a-real-password");
     }
 
+    // Not readOnly: login now writes the refresh token.
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public TokenResponse login(LoginRequest request) {
         Optional<AppUser> candidate = userRepository.findByEmailIgnoreCase(request.email());
 
@@ -47,6 +51,18 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(InvalidCredentialsException::new);
 
         log.info("User signed in: id={}, agencyId={}", user.getId(), user.getAgencyId());
-        return tokenService.issueAccessToken(user);
+        String refreshToken = refreshTokenService.startSession(user);
+        return tokenService.issueAccessToken(user, refreshToken);
+    }
+
+    // No @Transactional here on purpose: the transaction (and its noRollbackFor) lives in RefreshTokenService.
+    @Override
+    public TokenResponse refresh(RefreshTokenRequest request) {
+        return refreshTokenService.rotate(request.refreshToken());
+    }
+
+    @Override
+    public void logout(RefreshTokenRequest request) {
+        refreshTokenService.revoke(request.refreshToken());
     }
 }

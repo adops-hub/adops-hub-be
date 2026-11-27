@@ -5,5 +5,5 @@ import adops.adops_hub.model.AppUser;
 
 public interface TokenService {
 
-    TokenResponse issueAccessToken(AppUser user);
+    TokenResponse issueAccessToken(AppUser user, String refreshToken);
 }
