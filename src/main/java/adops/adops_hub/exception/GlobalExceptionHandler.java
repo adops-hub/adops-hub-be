@@ -1,5 +1,6 @@
 package adops.adops_hub.exception;
 
+import adops.adops_hub.integration.PlatformException;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -86,6 +87,33 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                 HttpStatus.FORBIDDEN, "You do not have permission to perform this action");
         problem.setTitle("Access denied");
+        return problem;
+    }
+
+    @ExceptionHandler(InvalidFieldException.class)
+    public ProblemDetail handleInvalidField(InvalidFieldException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Validation failed");
+        problem.setTitle("Validation error");
+        problem.setProperty("errors", List.of(new FieldViolation(ex.getField(), ex.getMessage())));
+        return problem;
+    }
+
+    @ExceptionHandler(PlatformException.class)
+    public ProblemDetail handlePlatform(PlatformException ex) {
+        log.warn("Ad platform problem: reason={}, message={}", ex.getReason(), ex.getMessage());
+        // 422 by number: the HttpStatus constant for it was renamed in recent Spring versions
+        HttpStatus status = switch (ex.getReason()) {
+            case ACCOUNT_NOT_FOUND, AUTHORIZATION_EXPIRED -> HttpStatus.valueOf(422);
+            case UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
+        };
+        String title = switch (ex.getReason()) {
+            case ACCOUNT_NOT_FOUND -> "Ad account not found on the platform";
+            case AUTHORIZATION_EXPIRED -> "Platform authorization expired";
+            case UNAVAILABLE -> "Platform unavailable";
+        };
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, ex.getMessage());
+        problem.setTitle(title);
+        problem.setProperty("reason", ex.getReason().name());
         return problem;
     }
 

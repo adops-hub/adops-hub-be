@@ -28,6 +28,8 @@ spring:
       enabled: true
 
 app:
+  platforms:
+    mode: fake
   registration:
     enabled: true
   security:
