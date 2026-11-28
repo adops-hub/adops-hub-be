@@ -1,6 +1,9 @@
 package adops.adops_hub.controller;
 
 import adops.adops_hub.config.CommonErrorResponses;
+import adops.adops_hub.config.CurrentAgencyId;
+import adops.adops_hub.config.OpenApiConfig;
+import adops.adops_hub.config.SecuredErrorResponses;
 import adops.adops_hub.dto.PageResponse;
 import adops.adops_hub.dto.UserCreateRequest;
 import adops.adops_hub.dto.UserResponse;
@@ -12,6 +15,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +25,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.SortDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,7 +39,10 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/v1/agencies/{agencyId}/users")
+@RequestMapping("/api/v1/users")
+@SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
+@SecuredErrorResponses
+@PreAuthorize("hasRole('ADMIN')")
 @RequiredArgsConstructor
 @Tag(name = "Users", description = "Manage the people who sign in to AdOps Hub on behalf of an agency")
 @CommonErrorResponses
@@ -57,7 +65,7 @@ public class UserController {
     })
     public UserResponse create(
             @Parameter(description = "Agency identifier", example = "cfbf7095-6ec9-40da-9fac-8570b746de4d")
-            @PathVariable UUID agencyId,
+            @CurrentAgencyId UUID agencyId,
             @Valid @RequestBody UserCreateRequest request) {
         return userService.create(agencyId, request);
     }
@@ -77,7 +85,7 @@ public class UserController {
     })
     public PageResponse<UserResponse> findAll(
             @Parameter(description = "Agency identifier", example = "cfbf7095-6ec9-40da-9fac-8570b746de4d")
-            @PathVariable UUID agencyId,
+            @CurrentAgencyId UUID agencyId,
             @Parameter(description = "Part of the user name to search for, ignoring case", example = "ana")
             @RequestParam(required = false) String name,
             @ParameterObject @SortDefault(sort = "name", direction = Sort.Direction.ASC) Pageable pageable) {
@@ -96,7 +104,7 @@ public class UserController {
     })
     public UserResponse findById(
             @Parameter(description = "Agency identifier", example = "cfbf7095-6ec9-40da-9fac-8570b746de4d")
-            @PathVariable UUID agencyId,
+            @CurrentAgencyId UUID agencyId,
             @Parameter(description = "User identifier", example = "5e0f7c1a-3b2d-4c98-8f6e-1a2b3c4d5e6f")
             @PathVariable UUID userId) {
         return userService.findById(agencyId, userId);
@@ -118,7 +126,7 @@ public class UserController {
     })
     public UserResponse update(
             @Parameter(description = "Agency identifier", example = "cfbf7095-6ec9-40da-9fac-8570b746de4d")
-            @PathVariable UUID agencyId,
+            @CurrentAgencyId UUID agencyId,
             @Parameter(description = "User identifier", example = "5e0f7c1a-3b2d-4c98-8f6e-1a2b3c4d5e6f")
             @PathVariable UUID userId,
             @Valid @RequestBody UserUpdateRequest request) {

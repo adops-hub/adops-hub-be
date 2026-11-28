@@ -15,9 +15,6 @@ public interface AgencyService {
 
     AgencyResponse findById(UUID id);
 
-    PageResponse<AgencyResponse> findAll(String name, Pageable pageable);
-
     AgencyResponse update(UUID id, AgencyRequest request);
 
-    void delete(UUID id);
 }

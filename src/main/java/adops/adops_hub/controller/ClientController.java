@@ -1,6 +1,9 @@
 package adops.adops_hub.controller;
 
 import adops.adops_hub.config.CommonErrorResponses;
+import adops.adops_hub.config.CurrentAgencyId;
+import adops.adops_hub.config.OpenApiConfig;
+import adops.adops_hub.config.SecuredErrorResponses;
 import adops.adops_hub.dto.ClientRequest;
 import adops.adops_hub.dto.ClientResponse;
 import adops.adops_hub.dto.PageResponse;
@@ -11,6 +14,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +24,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.SortDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -34,7 +39,9 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/v1/agencies/{agencyId}/clients")
+@RequestMapping("/api/v1/clients")
+@SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
+@SecuredErrorResponses
 @RequiredArgsConstructor
 @Tag(name = "Clients", description = "Manage the clients of an agency: the advertisers whose ad accounts the agency operates")
 @CommonErrorResponses
@@ -44,6 +51,7 @@ public class ClientController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     @Operation(
             summary = "Create a client",
             description = "Creates a client for the given agency. The name must be unique within the agency, ignoring case. "
@@ -57,7 +65,7 @@ public class ClientController {
     })
     public ClientResponse create(
             @Parameter(description = "Agency identifier", example = "cfbf7095-6ec9-40da-9fac-8570b746de4d")
-            @PathVariable UUID agencyId,
+            @CurrentAgencyId UUID agencyId,
             @Valid @RequestBody ClientRequest request) {
         return clientService.create(agencyId, request);
     }
@@ -77,7 +85,7 @@ public class ClientController {
     })
     public PageResponse<ClientResponse> findAll(
             @Parameter(description = "Agency identifier", example = "cfbf7095-6ec9-40da-9fac-8570b746de4d")
-            @PathVariable UUID agencyId,
+            @CurrentAgencyId UUID agencyId,
             @Parameter(description = "Part of the client name to search for, ignoring case", example = "sorriso")
             @RequestParam(required = false) String name,
             @ParameterObject @SortDefault(sort = "name", direction = Sort.Direction.ASC) Pageable pageable) {
@@ -96,7 +104,7 @@ public class ClientController {
     })
     public ClientResponse findById(
             @Parameter(description = "Agency identifier", example = "cfbf7095-6ec9-40da-9fac-8570b746de4d")
-            @PathVariable UUID agencyId,
+            @CurrentAgencyId UUID agencyId,
             @Parameter(description = "Client identifier", example = "8a1f3c52-5d0e-4b7a-9c61-2f4e7d9b0a13")
             @PathVariable UUID clientId) {
         return clientService.findById(agencyId, clientId);
@@ -104,6 +112,7 @@ public class ClientController {
 
     @PutMapping("/{clientId}")
     @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     @Operation(
             summary = "Update a client",
             description = "Replaces all the data of the client. The name must stay unique within the agency, ignoring case. "
@@ -117,7 +126,7 @@ public class ClientController {
     })
     public ClientResponse update(
             @Parameter(description = "Agency identifier", example = "cfbf7095-6ec9-40da-9fac-8570b746de4d")
-            @PathVariable UUID agencyId,
+            @CurrentAgencyId UUID agencyId,
             @Parameter(description = "Client identifier", example = "8a1f3c52-5d0e-4b7a-9c61-2f4e7d9b0a13")
             @PathVariable UUID clientId,
             @Valid @RequestBody ClientRequest request) {
@@ -126,6 +135,7 @@ public class ClientController {
 
     @DeleteMapping("/{clientId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     @Operation(
             summary = "Delete a client",
             description = "Permanently deletes the client. This cannot be undone.")
@@ -136,7 +146,7 @@ public class ClientController {
     })
     public void delete(
             @Parameter(description = "Agency identifier", example = "cfbf7095-6ec9-40da-9fac-8570b746de4d")
-            @PathVariable UUID agencyId,
+            @CurrentAgencyId UUID agencyId,
             @Parameter(description = "Client identifier", example = "8a1f3c52-5d0e-4b7a-9c61-2f4e7d9b0a13")
             @PathVariable UUID clientId) {
         clientService.delete(agencyId, clientId);

@@ -5,7 +5,6 @@ import adops.adops_hub.dto.AgencyRegistrationRequest;
 import adops.adops_hub.dto.AgencyRegistrationResponse;
 import adops.adops_hub.dto.AgencyRequest;
 import adops.adops_hub.dto.AgencyResponse;
-import adops.adops_hub.dto.PageResponse;
 import adops.adops_hub.dto.UserCreateRequest;
 import adops.adops_hub.dto.UserResponse;
 import adops.adops_hub.enums.Role;
@@ -18,8 +17,6 @@ import adops.adops_hub.service.AgencyService;
 import adops.adops_hub.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -59,15 +56,6 @@ public class AgencyServiceImpl implements AgencyService {
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public PageResponse<AgencyResponse> findAll(String name, Pageable pageable) {
-        Page<Agency> page = (name == null || name.isBlank())
-                ? agencyRepository.findAll(pageable)
-                : agencyRepository.findByNameContainingIgnoreCase(name.strip(), pageable);
-        return PageResponse.from(page.map(agencyMapper::toResponse));
-    }
-
-    @Override
     @Transactional
     public AgencyResponse update(UUID id, AgencyRequest request) {
         Agency agency = getAgencyOrThrow(id);
@@ -78,16 +66,6 @@ public class AgencyServiceImpl implements AgencyService {
         Agency saved = agencyRepository.saveAndFlush(agency);
         log.info("Agency updated: id={}", saved.getId());
         return agencyMapper.toResponse(saved);
-    }
-
-    @Override
-    @Transactional
-    public void delete(UUID id) {
-        if (!agencyRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Agency", id);
-        }
-        agencyRepository.deleteById(id);
-        log.info("Agency deleted: id={}", id);
     }
 
     private Agency getAgencyOrThrow(UUID id) {
