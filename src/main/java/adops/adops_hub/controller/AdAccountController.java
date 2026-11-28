@@ -7,8 +7,10 @@ import adops.adops_hub.config.SecuredErrorResponses;
 import adops.adops_hub.dto.AdAccountCreateRequest;
 import adops.adops_hub.dto.AdAccountResponse;
 import adops.adops_hub.dto.PageResponse;
+import adops.adops_hub.dto.SyncResponse;
 import adops.adops_hub.enums.Platform;
 import adops.adops_hub.service.AdAccountService;
+import adops.adops_hub.service.MetricSyncService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -45,6 +47,7 @@ import java.util.UUID;
 public class AdAccountController {
 
     private final AdAccountService adAccountService;
+    private final MetricSyncService metricSyncService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -101,10 +104,31 @@ public class AdAccountController {
         return adAccountService.checkConnection(agencyId, id);
     }
 
+    @PostMapping("/{id}/sync")
+    @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    @Operation(
+            summary = "Sync metrics now",
+            description = "Requires role ADMIN or MANAGER. Fetches daily campaign metrics for the last N days "
+                    + "(today included, client time zone) and stores them. Safe to repeat: existing days are refreshed.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Metrics stored"),
+            @ApiResponse(responseCode = "400", description = "days outside 1 to 90"),
+            @ApiResponse(responseCode = "404", description = "Ad account not found"),
+            @ApiResponse(responseCode = "409", description = "The account is not in CONNECTED status"),
+            @ApiResponse(responseCode = "422", description = "The platform does not know the account or the authorization expired"),
+            @ApiResponse(responseCode = "503", description = "The platform is temporarily unavailable")
+    })
+    public SyncResponse sync(@CurrentAgencyId UUID agencyId, @PathVariable UUID id,
+                             @Parameter(description = "How many days back, today included (1 to 90)")
+                             @RequestParam(defaultValue = "7") int days) {
+        return metricSyncService.sync(agencyId, id, days);
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
-    @Operation(summary = "Disconnect an ad account", description = "Requires role ADMIN or MANAGER.")
+    @Operation(summary = "Disconnect an ad account", description = "Requires role ADMIN or MANAGER. Also deletes the account's synced metrics.")
     @ApiResponses(@ApiResponse(responseCode = "404", description = "Ad account not found"))
     public void disconnect(@CurrentAgencyId UUID agencyId, @PathVariable UUID id) {
         adAccountService.disconnect(agencyId, id);
