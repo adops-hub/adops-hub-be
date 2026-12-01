@@ -1,0 +1,4509 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "AdOps Hub API",
+        "description": "Back-end of AdOps Hub: a web panel for B2B agencies to manage Meta and Google ad campaigns for several clients in one place, with automatic rules, human approval for risky actions and a full audit log.",
+        "contact": {
+            "name": "AdOps Hub Team",
+            "email": "contact@adops-hub.example"
+        },
+        "version": "v1"
+    },
+    "servers": [
+        {
+            "url": "http://localhost:8080",
+            "description": "Generated server url"
+        }
+    ],
+    "tags": [
+        {
+            "name": "Authentication",
+            "description": "Sign in, renew the session, sign out and inspect the current identity"
+        },
+        {
+            "name": "Clients",
+            "description": "Manage the clients of an agency: the advertisers whose ad accounts the agency operates"
+        },
+        {
+            "name": "Metrics",
+            "description": "Performance of the synced ad accounts. Any signed-in user can read. Every query is for exactly one client or one ad account, so money is always in a single currency."
+        },
+        {
+            "name": "Agencies",
+            "description": "Register and manage the agencies (tenants) that use AdOps Hub"
+        },
+        {
+            "name": "Current agency",
+            "description": "The agency of the signed-in user"
+        },
+        {
+            "name": "Rules",
+            "description": "Automation rules. Every rule starts in simulation (DRY_RUN) and must be simulated before it can go live. Any signed-in user can read; creating and changing needs ADMIN or MANAGER."
+        },
+        {
+            "name": "Users",
+            "description": "Manage the people who sign in to AdOps Hub on behalf of an agency"
+        },
+        {
+            "name": "Ad accounts",
+            "description": "Meta and Google ad accounts connected to the agency's clients"
+        }
+    ],
+    "paths": {
+        "/api/v1/users/{userId}": {
+            "get": {
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Get a user",
+                "description": "Returns the user, only if it belongs to the given agency.",
+                "operationId": "findById",
+                "parameters": [
+                    {
+                        "name": "userId",
+                        "in": "path",
+                        "description": "User identifier",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "example": "5e0f7c1a-3b2d-4c98-8f6e-1a2b3c4d5e6f"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "User found",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "User not found in this agency",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired access token",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user's role does not allow this action",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Update a user",
+                "description": "Replaces the name, role and active flag of the user. The e-mail and the password are not changed here. Users are never deleted, to keep the audit trail: set active to false instead. An agency must always keep at least one active administrator.",
+                "operationId": "update",
+                "parameters": [
+                    {
+                        "name": "userId",
+                        "in": "path",
+                        "description": "User identifier",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "example": "5e0f7c1a-3b2d-4c98-8f6e-1a2b3c4d5e6f"
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UserUpdateRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "User updated",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "User not found in this agency",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The change would leave the agency without an active administrator",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired access token",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user's role does not allow this action",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/rules/{id}": {
+            "get": {
+                "tags": [
+                    "Rules"
+                ],
+                "summary": "Get a rule",
+                "operationId": "get",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "404": {
+                        "description": "Rule not found",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RuleResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired access token",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user's role does not allow this action",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RuleResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Rules"
+                ],
+                "summary": "Edit a rule",
+                "description": "Requires role ADMIN or MANAGER. Replaces the definition. The rule goes back to DRY_RUN and its simulation is discarded, because an edited rule is a different rule.",
+                "operationId": "update_1",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RuleUpdateRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "404": {
+                        "description": "Rule not found",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RuleResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "A rule with this name already exists for the client",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RuleResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired access token",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user's role does not allow this action",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RuleResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/rules/{id}/mode": {
+            "put": {
+                "tags": [
+                    "Rules"
+                ],
+                "summary": "Change the mode",
+                "description": "Requires role ADMIN or MANAGER. Going back to DRY_RUN is always allowed. Leaving it requires a recorded simulation of the current definition (409 otherwise). A rule whose action is ALERT cannot require approval (400).",
+                "operationId": "changeMode",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RuleModeRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "404": {
+                        "description": "Rule not found",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RuleResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The rule was not simulated yet",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RuleResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired access token",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user's role does not allow this action",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RuleResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/clients/{clientId}": {
+            "get": {
+                "tags": [
+                    "Clients"
+                ],
+                "summary": "Get a client",
+                "description": "Returns the client, only if it belongs to the given agency.",
+                "operationId": "findById_1",
+                "parameters": [
+                    {
+                        "name": "clientId",
+                        "in": "path",
+                        "description": "Client identifier",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "example": "8a1f3c52-5d0e-4b7a-9c61-2f4e7d9b0a13"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Client found",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ClientResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Client not found in this agency",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired access token",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user's role does not allow this action",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Clients"
+                ],
+                "summary": "Update a client",
+                "description": "Replaces all the data of the client. The name must stay unique within the agency, ignoring case. A client never changes agency.",
+                "operationId": "update_2",
+                "parameters": [
+                    {
+                        "name": "clientId",
+                        "in": "path",
+                        "description": "Client identifier",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "example": "8a1f3c52-5d0e-4b7a-9c61-2f4e7d9b0a13"
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ClientRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Client updated",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ClientResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Client not found in this agency",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Another client of the agency already uses this name",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired access token",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user's role does not allow this action",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Clients"
+                ],
+                "summary": "Delete a client",
+                "description": "Permanently deletes the client. This cannot be undone.",
+                "operationId": "delete",
+                "parameters": [
+                    {
+                        "name": "clientId",
+                        "in": "path",
+                        "description": "Client identifier",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "example": "8a1f3c52-5d0e-4b7a-9c61-2f4e7d9b0a13"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Client deleted"
+                    },
+                    "404": {
+                        "description": "Client not found in this agency",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired access token",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user's role does not allow this action",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/agency": {
+            "get": {
+                "tags": [
+                    "Current agency"
+                ],
+                "summary": "Get my agency",
+                "description": "Any signed-in user. The agency comes from the access token.",
+                "operationId": "get_1",
+                "responses": {
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired access token",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user's role does not allow this action",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AgencyResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Current agency"
+                ],
+                "summary": "Update my agency",
+                "description": "Requires role ADMIN.",
+                "operationId": "update_3",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AgencyRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired access token",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user's role does not allow this action",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AgencyResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/users": {
+            "get": {
+                "tags": [
+                    "Users"
+                ],
+                "summary": "List users of an agency",
+                "description": "Returns a page of the agency's users. Use page (zero-based), size (max 100) and sort (name, email, role or createdAt, e.g. sort=name,asc). Without sort, users are ordered by name. The optional name filter matches part of the name, ignoring case. An empty result returns an empty data array.",
+                "operationId": "findAll",
+                "parameters": [
+                    {
+                        "name": "name",
+                        "in": "query",
+                        "description": "Part of the user name to search for, ignoring case",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "ana"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Zero-based page index (0..N)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 0,
+                            "minimum": 0
+                        }
+                    },
+                    {
+                        "name": "size",
+                        "in": "query",
+                        "description": "The size of the page to be returned",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 10,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+                        "required": false,
+                        "schema": {
+                            "type": "array",
+                            "default": [
+                                "name,ASC"
+                            ],
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Page of users",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PageResponseUserResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Agency not found",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired access token",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user's role does not allow this action",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Create a user",
+                "description": "Creates a user in the given agency. The e-mail is unique across the whole system and is stored in lower case. The password is stored only as a hash and is never returned.",
+                "operationId": "create",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UserCreateRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "User created",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Agency not found",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "A user with this e-mail already exists",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired access token",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user's role does not allow this action",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/rules": {
+            "get": {
+                "tags": [
+                    "Rules"
+                ],
+                "summary": "List rules",
+                "description": "Optional filters: client and mode.",
+                "operationId": "list",
+                "parameters": [
+                    {
+                        "name": "clientId",
+                        "in": "query",
+                        "description": "Only rules of this client",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "mode",
+                        "in": "query",
+                        "description": "Only rules in this mode",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "DRY_RUN",
+                                "ALERT_ONLY",
+                                "REQUIRES_APPROVAL"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Zero-based page index (0..N)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 0,
+                            "minimum": 0
+                        }
+                    },
+                    {
+                        "name": "size",
+                        "in": "query",
+                        "description": "The size of the page to be returned",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 10,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+                        "required": false,
+                        "schema": {
+                            "type": "array",
+                            "default": [
+                                "createdAt,DESC"
+                            ],
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired access token",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user's role does not allow this action",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PageResponseRuleResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Rules"
+                ],
+                "summary": "Create a rule",
+                "description": "Requires role ADMIN or MANAGER. The rule starts in DRY_RUN and enabled.",
+                "operationId": "create_1",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RuleCreateRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Rule created",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RuleResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Client not found",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RuleResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "A rule with this name already exists for the client",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RuleResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired access token",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user's role does not allow this action",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/rules/{id}/simulate": {
+            "post": {
+                "tags": [
+                    "Rules"
+                ],
+                "summary": "Simulate a rule",
+                "description": "Requires role ADMIN or MANAGER. Replays the rule over the last N days using the stored metrics and reports when it would have fired. Changes nothing in the ad accounts. It records that the current definition was simulated, which allows taking the rule live. Returns 409 (and records nothing) when there are no metrics in the period.",
+                "operationId": "simulate",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "days",
+                        "in": "query",
+                        "description": "Days to simulate over, today included (1 to 30, default 14)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32"
+                        }
+                    }
+                ],
+                "responses": {
+                    "404": {
+                        "description": "Rule not found",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SimulationResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "No metrics in the period; sync first",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SimulationResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired access token",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user's role does not allow this action",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SimulationResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/rules/{id}/enable": {
+            "post": {
+                "tags": [
+                    "Rules"
+                ],
+                "summary": "Enable a rule",
+                "description": "Requires role ADMIN or MANAGER. Idempotent.",
+                "operationId": "enable",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "404": {
+                        "description": "Rule not found",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RuleResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired access token",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user's role does not allow this action",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RuleResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/rules/{id}/disable": {
+            "post": {
+                "tags": [
+                    "Rules"
+                ],
+                "summary": "Disable a rule",
+                "description": "Requires role ADMIN or MANAGER. A disabled rule is never evaluated. Idempotent. Rules are disabled, not deleted, because later records will refer to them.",
+                "operationId": "disable",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "404": {
+                        "description": "Rule not found",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RuleResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired access token",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user's role does not allow this action",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RuleResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/clients": {
+            "get": {
+                "tags": [
+                    "Clients"
+                ],
+                "summary": "List clients of an agency",
+                "description": "Returns a page of the agency's clients. Use page (zero-based), size (max 100) and sort (name, createdAt or updatedAt, e.g. sort=name,asc). Without sort, clients are ordered by name. The optional name filter matches part of the name, ignoring case. An empty result returns an empty data array.",
+                "operationId": "findAll_1",
+                "parameters": [
+                    {
+                        "name": "name",
+                        "in": "query",
+                        "description": "Part of the client name to search for, ignoring case",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "sorriso"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Zero-based page index (0..N)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 0,
+                            "minimum": 0
+                        }
+                    },
+                    {
+                        "name": "size",
+                        "in": "query",
+                        "description": "The size of the page to be returned",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 10,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+                        "required": false,
+                        "schema": {
+                            "type": "array",
+                            "default": [
+                                "name,ASC"
+                            ],
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Page of clients",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PageResponseClientResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Agency not found",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired access token",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user's role does not allow this action",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Clients"
+                ],
+                "summary": "Create a client",
+                "description": "Creates a client for the given agency. The name must be unique within the agency, ignoring case. Currency is an ISO 4217 code (e.g. BRL) and timezone an IANA zone id (e.g. America/Sao_Paulo).",
+                "operationId": "create_2",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ClientRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Client created",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ClientResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Agency not found",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The agency already has a client with this name",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired access token",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user's role does not allow this action",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/auth/refresh": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Renew the session",
+                "description": "Consumes a refresh token and returns a new access token and a NEW refresh token. Each refresh token works once: presenting a used one revokes the whole session.",
+                "operationId": "refresh",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RefreshTokenRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "New token pair",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TokenResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Invalid, expired, revoked or already used refresh token",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/logout": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Sign out",
+                "description": "Revokes the session the refresh token belongs to. Idempotent: unknown tokens also return 204. Access tokens already issued stay valid until they expire (up to 15 minutes).",
+                "operationId": "logout",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RefreshTokenRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "204": {
+                        "description": "Session ended"
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/login": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Sign in",
+                "description": "Exchanges an e-mail and a password for an access token (15 min) and a refresh token (7 days). Unknown e-mail, wrong password and inactive user all return the same 401, on purpose.",
+                "operationId": "login",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LoginRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Signed in",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TokenResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Invalid e-mail or password",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/agencies": {
+            "post": {
+                "tags": [
+                    "Agencies"
+                ],
+                "summary": "Register an agency",
+                "description": "Creates an agency, the root tenant of the system, together with its first administrator, in a single transaction: if any part fails, nothing is created. The agency name is unique among agencies and the administrator's e-mail is unique across the whole system, both ignoring case.",
+                "operationId": "create_3",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AgencyRegistrationRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Agency and administrator created",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AgencyRegistrationResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The agency name or the administrator's e-mail is already in use",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/ad-accounts": {
+            "get": {
+                "tags": [
+                    "Ad accounts"
+                ],
+                "summary": "List ad accounts",
+                "description": "Any signed-in user. Optional filters: client and platform.",
+                "operationId": "list_1",
+                "parameters": [
+                    {
+                        "name": "clientId",
+                        "in": "query",
+                        "description": "Only accounts of this client",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "platform",
+                        "in": "query",
+                        "description": "Only accounts of this platform",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "META",
+                                "GOOGLE"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Zero-based page index (0..N)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 0,
+                            "minimum": 0
+                        }
+                    },
+                    {
+                        "name": "size",
+                        "in": "query",
+                        "description": "The size of the page to be returned",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 10,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+                        "required": false,
+                        "schema": {
+                            "type": "array",
+                            "default": [
+                                "createdAt,DESC"
+                            ],
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired access token",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user's role does not allow this action",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PageResponseAdAccountResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Ad accounts"
+                ],
+                "summary": "Connect an ad account",
+                "description": "Requires role ADMIN or MANAGER. The hub first asks the platform whether the account exists and is reachable. The account currency must match the client currency.",
+                "operationId": "connect",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AdAccountCreateRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Account connected",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AdAccountResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Client not found",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AdAccountResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Already connected, or currency differs from the client",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AdAccountResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The platform does not know the account or the authorization expired",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AdAccountResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "The platform is temporarily unavailable",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AdAccountResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired access token",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user's role does not allow this action",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/ad-accounts/{id}/sync": {
+            "post": {
+                "tags": [
+                    "Ad accounts"
+                ],
+                "summary": "Sync metrics now",
+                "description": "Requires role ADMIN or MANAGER. Fetches daily campaign metrics for the last N days (today included, client time zone) and stores them. Safe to repeat: existing days are refreshed.",
+                "operationId": "sync",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "days",
+                        "in": "query",
+                        "description": "How many days back, today included (1 to 90)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32",
+                            "default": 7
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Metrics stored",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SyncResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Ad account not found",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SyncResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The account is not in CONNECTED status",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SyncResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The platform does not know the account or the authorization expired",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SyncResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "The platform is temporarily unavailable",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SyncResponse"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired access token",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user's role does not allow this action",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/ad-accounts/{id}/check": {
+            "post": {
+                "tags": [
+                    "Ad accounts"
+                ],
+                "summary": "Check the connection",
+                "description": "Requires role ADMIN or MANAGER. Asks the platform again and updates the status: CONNECTED, EXPIRED (authorization) or ERROR (account not found). If the platform is down, returns 503 and keeps the last status.",
+                "operationId": "check",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Status refreshed",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AdAccountResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Ad account not found",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AdAccountResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "The platform is temporarily unavailable",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AdAccountResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired access token",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user's role does not allow this action",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/metrics/summary": {
+            "get": {
+                "tags": [
+                    "Metrics"
+                ],
+                "summary": "Totals for a period",
+                "description": "Totals plus CTR, CPC, CPA and ROAS, computed from the totals. Default period: the last 7 days in the client's time zone. Maximum: 92 days.",
+                "operationId": "summary",
+                "parameters": [
+                    {
+                        "name": "clientId",
+                        "in": "query",
+                        "description": "Aggregate every account of this client. Send this OR adAccountId",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "adAccountId",
+                        "in": "query",
+                        "description": "Only this ad account. Send this OR clientId",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "description": "First day, yyyy-MM-dd. Default: 6 days before 'to'",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "description": "Last day, yyyy-MM-dd. Default: today in the client's time zone",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Totals (all zeros when nothing was synced)",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MetricsSummaryResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Client or ad account not found",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MetricsSummaryResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired access token",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user's role does not allow this action",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/metrics/daily": {
+            "get": {
+                "tags": [
+                    "Metrics"
+                ],
+                "summary": "Day by day",
+                "description": "One entry for every day of the period, oldest first. Days with nothing synced come with hasData=false (unknown, not zero). The period is limited to 92 days, so this list is not paginated.",
+                "operationId": "daily",
+                "parameters": [
+                    {
+                        "name": "clientId",
+                        "in": "query",
+                        "description": "Aggregate every account of this client. Send this OR adAccountId",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "adAccountId",
+                        "in": "query",
+                        "description": "Only this ad account. Send this OR clientId",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "description": "First day, yyyy-MM-dd",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "description": "Last day, yyyy-MM-dd",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Daily series",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DailySeriesResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Client or ad account not found",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DailySeriesResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired access token",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user's role does not allow this action",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/metrics/campaigns": {
+            "get": {
+                "tags": [
+                    "Metrics"
+                ],
+                "summary": "By campaign",
+                "description": "One row per campaign, paginated. Sort with sort=<field>,asc|desc (one field, default spend,desc). Fields: campaignName, spend, impressions, clicks, conversions, conversionValue, ctr, cpc, cpa, roas. Rows where the field is null (e.g. CPA without conversions) come last.",
+                "operationId": "campaigns",
+                "parameters": [
+                    {
+                        "name": "clientId",
+                        "in": "query",
+                        "description": "Aggregate every account of this client. Send this OR adAccountId",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "adAccountId",
+                        "in": "query",
+                        "description": "Only this ad account. Send this OR clientId",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "description": "First day, yyyy-MM-dd",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "description": "Last day, yyyy-MM-dd",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Zero-based page index (0..N)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 0,
+                            "minimum": 0
+                        }
+                    },
+                    {
+                        "name": "size",
+                        "in": "query",
+                        "description": "The size of the page to be returned",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 10,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+                        "required": false,
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Campaign page",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PageResponseCampaignMetricsResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Client or ad account not found",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PageResponseCampaignMetricsResponse"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired access token",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user's role does not allow this action",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/auth/me": {
+            "get": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Get the signed-in identity",
+                "description": "Returns the user, agency and role carried by the access token. Requires a valid Bearer token.",
+                "operationId": "me",
+                "responses": {
+                    "200": {
+                        "description": "Identity of the token",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CurrentUserResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired token",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CurrentUserResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/ad-accounts/{id}": {
+            "get": {
+                "tags": [
+                    "Ad accounts"
+                ],
+                "summary": "Get an ad account",
+                "operationId": "get_2",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "404": {
+                        "description": "Ad account not found",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AdAccountResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired access token",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user's role does not allow this action",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AdAccountResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Ad accounts"
+                ],
+                "summary": "Disconnect an ad account",
+                "description": "Requires role ADMIN or MANAGER. Also deletes the account's synced metrics.",
+                "operationId": "disconnect",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "404": {
+                        "description": "Ad account not found"
+                    },
+                    "400": {
+                        "description": "Invalid request: a field failed validation, the body is malformed or a parameter has an invalid value. Validation failures also carry an 'errors' array with the field and the reason.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Unexpected server error",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Missing, invalid or expired access token",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The user's role does not allow this action",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemDetail"
+                                }
+                            }
+                        }
+                    },
+                    "204": {
+                        "description": "No Content"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "UserUpdateRequest": {
+                "type": "object",
+                "description": "Data required to replace a user's profile. The e-mail and the password cannot be changed here.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "User full name",
+                        "example": "Ana Souza Lima",
+                        "maxLength": 150,
+                        "minLength": 0
+                    },
+                    "role": {
+                        "type": "string",
+                        "description": "Access level. ADMIN: manages the agency and its users and approves write actions. MANAGER: operates the clients and approves write actions. VIEWER: read-only.",
+                        "enum": [
+                            "ADMIN",
+                            "MANAGER",
+                            "VIEWER"
+                        ],
+                        "example": "MANAGER"
+                    },
+                    "active": {
+                        "type": "boolean",
+                        "description": "Whether the user can sign in. Inactive users keep their history.",
+                        "example": true
+                    }
+                },
+                "required": [
+                    "active",
+                    "name",
+                    "role"
+                ]
+            },
+            "ProblemDetail": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "format": "uri"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "detail": {
+                        "type": "string"
+                    },
+                    "instance": {
+                        "type": "string",
+                        "format": "uri"
+                    },
+                    "properties": {
+                        "type": "object",
+                        "additionalProperties": {}
+                    }
+                }
+            },
+            "UserResponse": {
+                "type": "object",
+                "description": "A user of an agency",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "User identifier",
+                        "example": "5e0f7c1a-3b2d-4c98-8f6e-1a2b3c4d5e6f"
+                    },
+                    "agencyId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Identifier of the agency the user belongs to",
+                        "example": "cfbf7095-6ec9-40da-9fac-8570b746de4d"
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "User full name",
+                        "example": "Ana Souza"
+                    },
+                    "email": {
+                        "type": "string",
+                        "description": "Login e-mail",
+                        "example": "ana.souza@orbita.example"
+                    },
+                    "role": {
+                        "type": "string",
+                        "description": "Access level: ADMIN (manages the agency and users, approves write actions), MANAGER (operates clients, approves write actions) or VIEWER (read-only)",
+                        "enum": [
+                            "ADMIN",
+                            "MANAGER",
+                            "VIEWER"
+                        ],
+                        "example": "MANAGER"
+                    },
+                    "active": {
+                        "type": "boolean",
+                        "description": "Whether the user can sign in",
+                        "example": true
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Creation moment in UTC",
+                        "example": "2026-11-27T17:50:00Z"
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Last update moment in UTC",
+                        "example": "2026-11-27T17:50:00Z"
+                    }
+                }
+            },
+            "RuleUpdateRequest": {
+                "type": "object",
+                "description": "Replaces the definition of a rule. The rule goes back to DRY_RUN and its simulation is discarded.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "example": "CPA alto - pausar",
+                        "maxLength": 150,
+                        "minLength": 0
+                    },
+                    "metric": {
+                        "type": "string",
+                        "enum": [
+                            "SPEND",
+                            "IMPRESSIONS",
+                            "CLICKS",
+                            "CONVERSIONS",
+                            "CTR",
+                            "CPC",
+                            "CPA",
+                            "ROAS"
+                        ],
+                        "example": "CPA"
+                    },
+                    "operator": {
+                        "type": "string",
+                        "enum": [
+                            "GREATER_THAN",
+                            "GREATER_THAN_OR_EQUAL",
+                            "LESS_THAN",
+                            "LESS_THAN_OR_EQUAL"
+                        ],
+                        "example": "GREATER_THAN"
+                    },
+                    "threshold": {
+                        "type": "number",
+                        "example": 35,
+                        "minimum": 0
+                    },
+                    "windowDays": {
+                        "type": "integer",
+                        "format": "int32",
+                        "example": 3,
+                        "maximum": 30,
+                        "minimum": 1
+                    },
+                    "action": {
+                        "type": "string",
+                        "enum": [
+                            "ALERT",
+                            "PAUSE_CAMPAIGN",
+                            "DECREASE_BUDGET",
+                            "INCREASE_BUDGET"
+                        ],
+                        "example": "PAUSE_CAMPAIGN"
+                    },
+                    "actionPercent": {
+                        "type": "number",
+                        "description": "Required for budget actions, not allowed otherwise",
+                        "example": 20,
+                        "maximum": 50,
+                        "minimum": 1
+                    }
+                },
+                "required": [
+                    "action",
+                    "metric",
+                    "name",
+                    "operator",
+                    "threshold",
+                    "windowDays"
+                ]
+            },
+            "RuleResponse": {
+                "type": "object",
+                "description": "An automation rule",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "0b9e6c1e-6a40-4d3f-bc3a-5d8a4a5b9f10"
+                    },
+                    "clientId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "5380b933-a0ca-4eeb-bc7b-15f56d704508"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "CPA alto - pausar"
+                    },
+                    "metric": {
+                        "type": "string",
+                        "enum": [
+                            "SPEND",
+                            "IMPRESSIONS",
+                            "CLICKS",
+                            "CONVERSIONS",
+                            "CTR",
+                            "CPC",
+                            "CPA",
+                            "ROAS"
+                        ],
+                        "example": "CPA"
+                    },
+                    "operator": {
+                        "type": "string",
+                        "enum": [
+                            "GREATER_THAN",
+                            "GREATER_THAN_OR_EQUAL",
+                            "LESS_THAN",
+                            "LESS_THAN_OR_EQUAL"
+                        ],
+                        "example": "GREATER_THAN"
+                    },
+                    "threshold": {
+                        "type": "number",
+                        "example": 30.0
+                    },
+                    "windowDays": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Days the metric is computed over, today included",
+                        "example": 3
+                    },
+                    "action": {
+                        "type": "string",
+                        "enum": [
+                            "ALERT",
+                            "PAUSE_CAMPAIGN",
+                            "DECREASE_BUDGET",
+                            "INCREASE_BUDGET"
+                        ],
+                        "example": "PAUSE_CAMPAIGN"
+                    },
+                    "actionPercent": {
+                        "type": "number",
+                        "description": "Only for budget actions",
+                        "example": 20.0
+                    },
+                    "mode": {
+                        "type": "string",
+                        "description": "How the rule runs now. New and edited rules are always DRY_RUN",
+                        "enum": [
+                            "DRY_RUN",
+                            "ALERT_ONLY",
+                            "REQUIRES_APPROVAL"
+                        ],
+                        "example": "DRY_RUN"
+                    },
+                    "enabled": {
+                        "type": "boolean",
+                        "description": "A disabled rule is never evaluated",
+                        "example": true
+                    },
+                    "lastSimulatedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When the current definition was last simulated; null if never (or if edited since)"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "RuleModeRequest": {
+                "type": "object",
+                "description": "Changes how a rule runs",
+                "properties": {
+                    "mode": {
+                        "type": "string",
+                        "description": "DRY_RUN, ALERT_ONLY or REQUIRES_APPROVAL. Leaving DRY_RUN requires a recorded simulation",
+                        "enum": [
+                            "DRY_RUN",
+                            "ALERT_ONLY",
+                            "REQUIRES_APPROVAL"
+                        ],
+                        "example": "ALERT_ONLY"
+                    }
+                },
+                "required": [
+                    "mode"
+                ]
+            },
+            "ClientRequest": {
+                "type": "object",
+                "description": "Data required to create or replace a client",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "Client trade name, unique within the agency",
+                        "example": "Clinica Sorriso",
+                        "maxLength": 150,
+                        "minLength": 0
+                    },
+                    "currency": {
+                        "type": "string",
+                        "description": "Currency of the client's ad accounts, ISO 4217 code",
+                        "example": "BRL"
+                    },
+                    "timezone": {
+                        "type": "string",
+                        "description": "Time zone used for the client's reports and daily rules, IANA zone id",
+                        "example": "America/Sao_Paulo"
+                    }
+                },
+                "required": [
+                    "currency",
+                    "name",
+                    "timezone"
+                ]
+            },
+            "ClientResponse": {
+                "type": "object",
+                "description": "A client of an agency",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Client identifier",
+                        "example": "8a1f3c52-5d0e-4b7a-9c61-2f4e7d9b0a13"
+                    },
+                    "agencyId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Identifier of the agency that owns the client",
+                        "example": "cfbf7095-6ec9-40da-9fac-8570b746de4d"
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "Client trade name",
+                        "example": "Clinica Sorriso"
+                    },
+                    "currency": {
+                        "type": "string",
+                        "description": "Currency of the client's ad accounts, ISO 4217 code",
+                        "example": "BRL"
+                    },
+                    "timezone": {
+                        "type": "string",
+                        "description": "Time zone, IANA zone id",
+                        "example": "America/Sao_Paulo"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Creation moment in UTC",
+                        "example": "2026-11-27T14:20:05Z"
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Last update moment in UTC",
+                        "example": "2026-11-27T14:20:05Z"
+                    }
+                }
+            },
+            "AgencyRequest": {
+                "type": "object",
+                "description": "Data required to create an agency",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "Agency trade name",
+                        "example": "Orbita Digital Marketing",
+                        "maxLength": 150,
+                        "minLength": 0
+                    },
+                    "logoUrl": {
+                        "type": "string",
+                        "description": "Public URL of the agency logo, used in white-label reports",
+                        "example": "https://cdn.orbita.example/logo.png",
+                        "maxLength": 500,
+                        "minLength": 0
+                    },
+                    "primaryColor": {
+                        "type": "string",
+                        "description": "Primary brand color in hex format",
+                        "example": "#1A73E8",
+                        "pattern": "^#[0-9A-Fa-f]{6}$"
+                    },
+                    "secondaryColor": {
+                        "type": "string",
+                        "description": "Secondary brand color in hex format",
+                        "example": "#FBBC04",
+                        "pattern": "^#[0-9A-Fa-f]{6}$"
+                    }
+                },
+                "required": [
+                    "name"
+                ]
+            },
+            "AgencyResponse": {
+                "type": "object",
+                "description": "An agency registered in AdOps Hub",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Agency identifier",
+                        "example": "cfbf7095-6ec9-40da-9fac-8570b746de4d"
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "Agency trade name",
+                        "example": "Orbita Digital Marketing"
+                    },
+                    "logoUrl": {
+                        "type": "string",
+                        "description": "Public URL of the agency logo",
+                        "example": "https://cdn.orbita.example/logo.png"
+                    },
+                    "primaryColor": {
+                        "type": "string",
+                        "description": "Primary brand color in hex format",
+                        "example": "#1A73E8"
+                    },
+                    "secondaryColor": {
+                        "type": "string",
+                        "description": "Secondary brand color in hex format",
+                        "example": "#FBBC04"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Creation moment in UTC",
+                        "example": "2026-11-26T21:02:14Z"
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Last update moment in UTC",
+                        "example": "2026-11-26T21:02:14Z"
+                    }
+                }
+            },
+            "UserCreateRequest": {
+                "type": "object",
+                "description": "Data required to create a user",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "User full name",
+                        "example": "Ana Souza",
+                        "maxLength": 150,
+                        "minLength": 0
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "description": "Login e-mail, unique across the whole system. Stored in lower case.",
+                        "example": "ana.souza@orbita.example",
+                        "maxLength": 254,
+                        "minLength": 0
+                    },
+                    "password": {
+                        "type": "string",
+                        "description": "Initial password, 10 to 72 characters. It is never returned by the API.",
+                        "example": "senha-forte-123",
+                        "maxLength": 72,
+                        "minLength": 10,
+                        "writeOnly": true
+                    },
+                    "role": {
+                        "type": "string",
+                        "description": "Access level. ADMIN: manages the agency and its users and approves write actions. MANAGER: operates the clients and approves write actions. VIEWER: read-only.",
+                        "enum": [
+                            "ADMIN",
+                            "MANAGER",
+                            "VIEWER"
+                        ],
+                        "example": "MANAGER"
+                    }
+                },
+                "required": [
+                    "email",
+                    "name",
+                    "password",
+                    "role"
+                ]
+            },
+            "RuleCreateRequest": {
+                "type": "object",
+                "description": "Creates a rule. It always starts in DRY_RUN (simulation) mode.",
+                "properties": {
+                    "clientId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Client the rule applies to",
+                        "example": "5380b933-a0ca-4eeb-bc7b-15f56d704508"
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "Rule name, unique per client (case-insensitive)",
+                        "example": "CPA alto - pausar",
+                        "maxLength": 150,
+                        "minLength": 0
+                    },
+                    "metric": {
+                        "type": "string",
+                        "description": "What is measured. CTR is a fraction (0.02 = 2%)",
+                        "enum": [
+                            "SPEND",
+                            "IMPRESSIONS",
+                            "CLICKS",
+                            "CONVERSIONS",
+                            "CTR",
+                            "CPC",
+                            "CPA",
+                            "ROAS"
+                        ],
+                        "example": "CPA"
+                    },
+                    "operator": {
+                        "type": "string",
+                        "description": "Comparison",
+                        "enum": [
+                            "GREATER_THAN",
+                            "GREATER_THAN_OR_EQUAL",
+                            "LESS_THAN",
+                            "LESS_THAN_OR_EQUAL"
+                        ],
+                        "example": "GREATER_THAN"
+                    },
+                    "threshold": {
+                        "type": "number",
+                        "description": "Limit the metric is compared with",
+                        "example": 30,
+                        "minimum": 0
+                    },
+                    "windowDays": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "The metric is computed over the last N days, today included (1 to 30)",
+                        "example": 3,
+                        "maximum": 30,
+                        "minimum": 1
+                    },
+                    "action": {
+                        "type": "string",
+                        "description": "What happens when the condition is met",
+                        "enum": [
+                            "ALERT",
+                            "PAUSE_CAMPAIGN",
+                            "DECREASE_BUDGET",
+                            "INCREASE_BUDGET"
+                        ],
+                        "example": "PAUSE_CAMPAIGN"
+                    },
+                    "actionPercent": {
+                        "type": "number",
+                        "description": "Budget change in percent (1 to 50). Required for DECREASE_BUDGET and INCREASE_BUDGET, not allowed for the other actions",
+                        "example": 20,
+                        "maximum": 50,
+                        "minimum": 1
+                    }
+                },
+                "required": [
+                    "action",
+                    "clientId",
+                    "metric",
+                    "name",
+                    "operator",
+                    "threshold",
+                    "windowDays"
+                ]
+            },
+            "Firing": {
+                "type": "object",
+                "description": "One campaign on one day where the condition was met",
+                "properties": {
+                    "adAccountId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "campaignId": {
+                        "type": "string",
+                        "example": "cmp-001"
+                    },
+                    "campaignName": {
+                        "type": "string",
+                        "example": "Prospec\u00e7\u00e3o - Topo de funil"
+                    },
+                    "day": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-11-26"
+                    },
+                    "value": {
+                        "type": "number",
+                        "description": "The measured value of the rule's metric over the window",
+                        "example": 41.2
+                    }
+                }
+            },
+            "SimulationResponse": {
+                "type": "object",
+                "description": "What a rule would have done over a past period. Nothing was changed in the ad accounts.",
+                "properties": {
+                    "ruleId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "c60f452b-44c3-48c5-8333-ece5eb0c7fe1"
+                    },
+                    "from": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "First day evaluated",
+                        "example": "2026-11-15"
+                    },
+                    "to": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "Last day evaluated (today, in the client's timezone)",
+                        "example": "2026-11-28"
+                    },
+                    "windowDays": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "The rule's window, in days",
+                        "example": 3
+                    },
+                    "evaluatedCampaignDays": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Campaign-days that had data and were evaluated",
+                        "example": 40
+                    },
+                    "firingCount": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "How many times the rule would have fired (the real total, even if the list is cut)",
+                        "example": 6
+                    },
+                    "campaignsAffected": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Distinct campaigns that would have fired",
+                        "example": 2
+                    },
+                    "truncated": {
+                        "type": "boolean",
+                        "description": "True when the list below was cut at 500 entries"
+                    },
+                    "firings": {
+                        "type": "array",
+                        "description": "Firings in date order",
+                        "items": {
+                            "$ref": "#/components/schemas/Firing"
+                        }
+                    },
+                    "simulatedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When this simulation was recorded. It unlocks taking the rule live"
+                    }
+                }
+            },
+            "RefreshTokenRequest": {
+                "type": "object",
+                "description": "A refresh token previously issued by login or refresh",
+                "properties": {
+                    "refreshToken": {
+                        "type": "string",
+                        "description": "Opaque refresh token",
+                        "example": "q8Zk3u0n5V2xYb7R1tLw9aCdEfGhIjKlMnOpQrStUvW",
+                        "maxLength": 200,
+                        "minLength": 0,
+                        "writeOnly": true
+                    }
+                },
+                "required": [
+                    "refreshToken"
+                ]
+            },
+            "TokenResponse": {
+                "type": "object",
+                "description": "Tokens issued after a successful sign-in or refresh",
+                "properties": {
+                    "accessToken": {
+                        "type": "string",
+                        "description": "Signed JWT. Send it in the Authorization header as: Bearer <token>",
+                        "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1ZTBmN2MxYSJ9.c2lnbmF0dXJl"
+                    },
+                    "tokenType": {
+                        "type": "string",
+                        "description": "Token type, always Bearer",
+                        "example": "Bearer"
+                    },
+                    "expiresIn": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "Seconds until the access token expires",
+                        "example": 900
+                    },
+                    "refreshToken": {
+                        "type": "string",
+                        "description": "Single-use token to obtain a new pair. Keep it private; each use replaces it.",
+                        "example": "q8Zk3u0n5V2xYb7R1tLw9aCdEfGhIjKlMnOpQrStUvW"
+                    }
+                }
+            },
+            "LoginRequest": {
+                "type": "object",
+                "description": "Credentials to sign in",
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "description": "Login e-mail, case-insensitive",
+                        "example": "ana.souza@orbita.example",
+                        "maxLength": 254,
+                        "minLength": 0
+                    },
+                    "password": {
+                        "type": "string",
+                        "description": "Account password",
+                        "example": "senha-forte-123",
+                        "maxLength": 128,
+                        "minLength": 0,
+                        "writeOnly": true
+                    }
+                },
+                "required": [
+                    "email",
+                    "password"
+                ]
+            },
+            "AdminRequest": {
+                "type": "object",
+                "description": "The first administrator of a new agency",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "Administrator full name",
+                        "example": "Ana Souza",
+                        "maxLength": 150,
+                        "minLength": 0
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "description": "Login e-mail, unique across the whole system. Stored in lower case.",
+                        "example": "ana.souza@orbita.example",
+                        "maxLength": 254,
+                        "minLength": 0
+                    },
+                    "password": {
+                        "type": "string",
+                        "description": "Initial password, 10 to 72 characters. It is never returned by the API.",
+                        "example": "senha-forte-123",
+                        "maxLength": 72,
+                        "minLength": 10,
+                        "writeOnly": true
+                    }
+                },
+                "required": [
+                    "email",
+                    "name",
+                    "password"
+                ]
+            },
+            "AgencyRegistrationRequest": {
+                "type": "object",
+                "description": "Data required to register an agency together with its first administrator",
+                "properties": {
+                    "agency": {
+                        "$ref": "#/components/schemas/AgencyRequest",
+                        "description": "The agency to create"
+                    },
+                    "admin": {
+                        "$ref": "#/components/schemas/AdminRequest",
+                        "description": "The first administrator of the agency"
+                    }
+                },
+                "required": [
+                    "admin",
+                    "agency"
+                ]
+            },
+            "AgencyRegistrationResponse": {
+                "type": "object",
+                "description": "A newly registered agency and its first administrator",
+                "properties": {
+                    "agency": {
+                        "$ref": "#/components/schemas/AgencyResponse",
+                        "description": "The created agency"
+                    },
+                    "admin": {
+                        "$ref": "#/components/schemas/UserResponse",
+                        "description": "The created administrator"
+                    }
+                }
+            },
+            "AdAccountCreateRequest": {
+                "type": "object",
+                "description": "Connects an ad account of a client",
+                "properties": {
+                    "clientId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Client that owns the ad account",
+                        "example": "5380b933-a0ca-4eeb-bc7b-15f56d704508"
+                    },
+                    "platform": {
+                        "type": "string",
+                        "description": "Ad platform",
+                        "enum": [
+                            "META",
+                            "GOOGLE"
+                        ],
+                        "example": "META"
+                    },
+                    "externalAccountId": {
+                        "type": "string",
+                        "description": "Account id on the platform. META: act_ plus digits. GOOGLE: xxx-xxx-xxxx",
+                        "example": "act_123456789",
+                        "maxLength": 64,
+                        "minLength": 0
+                    }
+                },
+                "required": [
+                    "clientId",
+                    "externalAccountId",
+                    "platform"
+                ]
+            },
+            "AdAccountResponse": {
+                "type": "object",
+                "description": "An ad account connected to a client",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Ad account identifier",
+                        "example": "c96710df-6e94-4c6c-9421-ed75102bcfd0"
+                    },
+                    "clientId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Client that owns the account",
+                        "example": "5380b933-a0ca-4eeb-bc7b-15f56d704508"
+                    },
+                    "platform": {
+                        "type": "string",
+                        "description": "Ad platform",
+                        "enum": [
+                            "META",
+                            "GOOGLE"
+                        ],
+                        "example": "META"
+                    },
+                    "externalAccountId": {
+                        "type": "string",
+                        "description": "Account id on the platform",
+                        "example": "act_123456789"
+                    },
+                    "displayName": {
+                        "type": "string",
+                        "description": "Account name as reported by the platform",
+                        "example": "Casa do Caf\u00e9 - Principal"
+                    },
+                    "connectionStatus": {
+                        "type": "string",
+                        "description": "Whether the hub can currently reach the account",
+                        "enum": [
+                            "CONNECTED",
+                            "EXPIRED",
+                            "ERROR"
+                        ],
+                        "example": "CONNECTED"
+                    },
+                    "lastSyncedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Last successful metrics sync; null until the first sync",
+                        "example": "2026-11-28T14:00:00Z"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "SyncResponse": {
+                "type": "object",
+                "description": "Result of a metrics sync",
+                "properties": {
+                    "adAccountId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Ad account that was synced",
+                        "example": "76eb2d66-653d-4562-ac6a-1256372eba48"
+                    },
+                    "from": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "First day of the synced window (client time zone)",
+                        "example": "2026-11-22"
+                    },
+                    "to": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "Last day of the synced window (client time zone)",
+                        "example": "2026-11-28"
+                    },
+                    "created": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Campaign-days stored for the first time",
+                        "example": 21
+                    },
+                    "updated": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Campaign-days that already existed and were refreshed",
+                        "example": 0
+                    },
+                    "syncedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When the sync finished",
+                        "example": "2026-11-28T14:30:00Z"
+                    }
+                }
+            },
+            "PageInfo": {
+                "type": "object",
+                "description": "Pagination metadata",
+                "properties": {
+                    "number": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Zero-based page number",
+                        "example": 0
+                    },
+                    "size": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Page size",
+                        "example": 10
+                    },
+                    "totalElements": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "Total number of items across all pages",
+                        "example": 42
+                    },
+                    "totalPages": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "Total number of pages",
+                        "example": 5
+                    }
+                }
+            },
+            "PageResponseUserResponse": {
+                "type": "object",
+                "description": "Paginated response envelope",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "description": "Items of the current page",
+                        "items": {
+                            "$ref": "#/components/schemas/UserResponse"
+                        }
+                    },
+                    "page": {
+                        "$ref": "#/components/schemas/PageInfo",
+                        "description": "Pagination metadata"
+                    }
+                }
+            },
+            "PageResponseRuleResponse": {
+                "type": "object",
+                "description": "Paginated response envelope",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "description": "Items of the current page",
+                        "items": {
+                            "$ref": "#/components/schemas/RuleResponse"
+                        }
+                    },
+                    "page": {
+                        "$ref": "#/components/schemas/PageInfo",
+                        "description": "Pagination metadata"
+                    }
+                }
+            },
+            "MetricValues": {
+                "type": "object",
+                "description": "Totals and derived indicators. Ratios are computed from the totals (never averaged) and are null when their denominator is zero.",
+                "properties": {
+                    "spend": {
+                        "type": "number",
+                        "description": "Amount spent, in the client's currency",
+                        "example": 3261.52
+                    },
+                    "impressions": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "Times the ads were shown",
+                        "example": 42310
+                    },
+                    "clicks": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "Clicks on the ads",
+                        "example": 2704
+                    },
+                    "conversions": {
+                        "type": "number",
+                        "description": "Conversions (can be fractional on some platforms)",
+                        "example": 128.0
+                    },
+                    "conversionValue": {
+                        "type": "number",
+                        "description": "Value of the conversions, in the client's currency",
+                        "example": 9840.0
+                    },
+                    "ctr": {
+                        "type": "number",
+                        "description": "Click-through rate as a ratio: clicks / impressions. 0.0272 means 2.72%",
+                        "example": 0.0272
+                    },
+                    "cpc": {
+                        "type": "number",
+                        "description": "Cost per click: spend / clicks",
+                        "example": 1.21
+                    },
+                    "cpa": {
+                        "type": "number",
+                        "description": "Cost per conversion: spend / conversions. Null when there were no conversions",
+                        "example": 25.48
+                    },
+                    "roas": {
+                        "type": "number",
+                        "description": "Return on ad spend: conversionValue / spend. 3.02 means 3.02x",
+                        "example": 3.02
+                    }
+                }
+            },
+            "MetricsSummaryResponse": {
+                "type": "object",
+                "description": "Totals for a period, for one client or one ad account",
+                "properties": {
+                    "clientId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Client the numbers belong to",
+                        "example": "5380b933-a0ca-4eeb-bc7b-15f56d704508"
+                    },
+                    "adAccountId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Set when the query was for a single ad account; null for a whole client"
+                    },
+                    "from": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "First day of the period (client time zone)",
+                        "example": "2026-11-22"
+                    },
+                    "to": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "Last day of the period (client time zone)",
+                        "example": "2026-11-28"
+                    },
+                    "currency": {
+                        "type": "string",
+                        "description": "Currency of every money value (the client's currency)",
+                        "example": "BRL"
+                    },
+                    "totals": {
+                        "$ref": "#/components/schemas/MetricValues"
+                    }
+                }
+            },
+            "DailySeriesResponse": {
+                "type": "object",
+                "description": "One entry per calendar day of the period, including days with no synced data",
+                "properties": {
+                    "clientId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Client the numbers belong to",
+                        "example": "5380b933-a0ca-4eeb-bc7b-15f56d704508"
+                    },
+                    "adAccountId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Set when the query was for a single ad account; null for a whole client"
+                    },
+                    "from": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-11-22"
+                    },
+                    "to": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-11-28"
+                    },
+                    "currency": {
+                        "type": "string",
+                        "description": "Currency of every money value (the client's currency)",
+                        "example": "BRL"
+                    },
+                    "days": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Day"
+                        }
+                    }
+                }
+            },
+            "Day": {
+                "type": "object",
+                "description": "One calendar day",
+                "properties": {
+                    "date": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-11-28"
+                    },
+                    "hasData": {
+                        "type": "boolean",
+                        "description": "False when nothing was synced for this day: unknown, which is not the same as zero"
+                    },
+                    "metrics": {
+                        "$ref": "#/components/schemas/MetricValues"
+                    }
+                }
+            },
+            "CampaignMetricsResponse": {
+                "type": "object",
+                "description": "Totals of one campaign over the period",
+                "properties": {
+                    "adAccountId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Ad account the campaign belongs to",
+                        "example": "76eb2d66-653d-4562-ac6a-1256372eba48"
+                    },
+                    "campaignId": {
+                        "type": "string",
+                        "description": "Campaign id on the platform",
+                        "example": "cmp-001"
+                    },
+                    "campaignName": {
+                        "type": "string",
+                        "description": "Campaign name",
+                        "example": "Remarketing"
+                    },
+                    "metrics": {
+                        "$ref": "#/components/schemas/MetricValues"
+                    }
+                }
+            },
+            "PageResponseCampaignMetricsResponse": {
+                "type": "object",
+                "description": "Paginated response envelope",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "description": "Items of the current page",
+                        "items": {
+                            "$ref": "#/components/schemas/CampaignMetricsResponse"
+                        }
+                    },
+                    "page": {
+                        "$ref": "#/components/schemas/PageInfo",
+                        "description": "Pagination metadata"
+                    }
+                }
+            },
+            "PageResponseClientResponse": {
+                "type": "object",
+                "description": "Paginated response envelope",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "description": "Items of the current page",
+                        "items": {
+                            "$ref": "#/components/schemas/ClientResponse"
+                        }
+                    },
+                    "page": {
+                        "$ref": "#/components/schemas/PageInfo",
+                        "description": "Pagination metadata"
+                    }
+                }
+            },
+            "CurrentUserResponse": {
+                "type": "object",
+                "description": "The identity carried by the access token",
+                "properties": {
+                    "userId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "User identifier",
+                        "example": "5e0f7c1a-3b2d-4c98-8f6e-1a2b3c4d5e6f"
+                    },
+                    "agencyId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Agency the user belongs to",
+                        "example": "cfbf7095-6ec9-40da-9fac-8570b746de4d"
+                    },
+                    "role": {
+                        "type": "string",
+                        "description": "Access level: ADMIN, MANAGER or VIEWER",
+                        "enum": [
+                            "ADMIN",
+                            "MANAGER",
+                            "VIEWER"
+                        ],
+                        "example": "ADMIN"
+                    }
+                }
+            },
+            "PageResponseAdAccountResponse": {
+                "type": "object",
+                "description": "Paginated response envelope",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "description": "Items of the current page",
+                        "items": {
+                            "$ref": "#/components/schemas/AdAccountResponse"
+                        }
+                    },
+                    "page": {
+                        "$ref": "#/components/schemas/PageInfo",
+                        "description": "Pagination metadata"
+                    }
+                }
+            }
+        },
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "description": "JWT access token. Send it as: Authorization: Bearer <token>",
+                "scheme": "bearer",
+                "bearerFormat": "JWT"
+            }
+        }
+    }
+}

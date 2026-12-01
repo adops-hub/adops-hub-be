@@ -32,13 +32,14 @@ app:
     mode: fake
   registration:
     enabled: true
+  cors:
+    allowed-origins: http://localhost:3000
   security:
     jwt:
       secret: ${JWT_SECRET}
       issuer: adops-hub
       access-token-ttl: 15m
       refresh-token-ttl: 7d
-
 springdoc:
   swagger-ui:
     tags-sorter: alpha
